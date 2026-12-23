@@ -171,3 +171,37 @@ body:has(#earth[open]) { overflow:hidden }
 #earth #skip:hover { color:var(--ink); text-decoration:underline }
 #hint { bottom:8%; left:50%; transform:translateX(-50%); white-space:nowrap }
 @media(prefers-reduced-motion:reduce){ #earth { transition:none } }
+
+/* Sleeping cat */
+#nap{position:absolute;bottom:0;right:29px;width:108px;height:61px;padding:0;border-radius:3px;background:none;box-shadow:none;color:var(--muted);user-select:none}
+#nap svg{width:100%;height:100%}
+#nap:is(:hover,:focus-visible,.awake){color:var(--ink)}
+#nap .purr{position:absolute;top:13%;left:-9%;font:10px Menlo,monospace;white-space:pre}
+#nap.awake .purr,#nap.awake:not(.blink) .lids,#nap:not(.awake) .eyes,#nap.blink .eyes{visibility:hidden}
+#nap.awake .head{transform:translateY(-3.7px)}
+#nap .left-ear{transform-origin:8px 22px}
+#nap .right-ear{transform-origin:31px 22px}
+#nap.awake .left-ear{transform:matrix(.84,.70,-.10,.97,0,0)}
+#nap.awake .right-ear{transform:matrix(.84,-.70,.10,.97,0,0)}
+@media(prefers-reduced-motion:no-preference){
+ #nap .head{transition:transform .32s ease-in-out}
+ #nap .left-ear,#nap .right-ear{transition:transform .25s ease-out}
+ #nap.awake .right-ear{transition-delay:65ms}
+ #nap .tail{transform-origin:18px 35px}
+ #nap.awake .tail{animation:flick 2.2s .32s ease-in-out 2}
+ @keyframes flick{
+  0%,65%,100%{transform:none}
+  25%{transform:skewY(9deg)}
+  48%{transform:skewY(3deg)}
+ }
+}
+#nap .eye{transform:translate(var(--dx,0),var(--dy,0))}
+body:has(#earth[open]) #nap{visibility:hidden}
+@media(max-width:600px){#nap{right:19px;width:89px;height:49px}.purr{font-size:8px}}
+@media(prefers-reduced-motion:no-preference){
+ #nap{transition:color .25s}
+ #nap:not(.awake) .purr{animation:dream 4s ease-in-out infinite}
+ body:not(:has(#earth[open])) #nap{animation:appear .7s .08s both}
+ @keyframes appear{from{opacity:0}to{opacity:1}}
+ @keyframes dream{0%,100%{opacity:.35}50%{opacity:1;transform:translate(-2px,-4px)}}
+}

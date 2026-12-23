@@ -57,3 +57,44 @@ copyEmail.addEventListener('click', async () => {
     copyStatus.textContent = '';
   }, 1800);
 });
+
+// Sleeping cat
+(() => {
+  const nap=document.querySelector('#nap');
+  const alertFace=nap.querySelector('.eyes');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let bedtime,blink;
+  function look(event){
+   const box=alertFace.getBoundingClientRect();
+   const x=event.clientX-box.left-box.width/2;
+   const y=event.clientY-box.top-box.height/2;
+   const distance=Math.hypot(x,y,36);
+   nap.style.setProperty('--dx', (x/distance*1.5)+'px');
+   nap.style.setProperty('--dy', (y/distance*.68)+'px');
+
+  }
+  function sleep(){
+   clearTimeout(bedtime);
+   clearTimeout(blink);
+   window.removeEventListener('pointermove',look);
+   nap.classList.remove('awake','blink');
+   nap.setAttribute('aria-label','Wake the sleeping cat');
+   nap.style.removeProperty('--dx');
+   nap.style.removeProperty('--dy');
+  }
+  nap.addEventListener('click',event=>{
+   sleep();
+   nap.classList.add('awake');
+   nap.setAttribute('aria-label','Keep the cat awake');
+   if(event.detail && event.pointerType!=='touch')look(event);
+   window.addEventListener('pointermove',look,{passive:true});
+   if(!reduced.matches){
+    blink=setTimeout(()=>{
+     nap.classList.add('blink');
+     blink=setTimeout(()=>nap.classList.remove('blink'),135);
+    },2350);
+   }
+   bedtime=setTimeout(sleep,5000);
+  });
+  document.querySelector('#replay').addEventListener('click',sleep);
+})();
