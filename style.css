@@ -124,7 +124,7 @@ ul { display:grid; padding:0; list-style:none }
   :is(.projects,.contact) li:is(:hover,:focus-within) .icon { animation:bob 1.2s ease-in-out -.3s infinite }
   @keyframes bob { 0%,100% { transform:translateY(2px) } 50% { transform:translateY(-2px) } }
 }
-.projects li:first-child .icon,.projects li:is(:hover,:focus-within) .icon { stroke:var(--ink) }
+.projects li:is(:hover,:focus-within) .icon { stroke:var(--ink) }
 .contact { display:flex; flex-wrap:wrap; gap:8px 32px; margin-left:-31px }
 .contact a { display:flex; align-items:center; gap:10px }
 .contact .icon { position:static; color:var(--muted); stroke:currentColor }
