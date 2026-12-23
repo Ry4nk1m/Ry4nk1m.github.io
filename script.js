@@ -34,3 +34,26 @@ function tick() {
 }
 tick();
 
+const copyEmail = document.querySelector('#copy-email');
+const copyStatus = document.querySelector('.email [role=status]');
+const address = document.querySelector('.email a').href.slice('mailto:'.length);
+let resetCopy;
+
+copyEmail.hidden = false;
+copyEmail.addEventListener('click', async () => {
+  clearTimeout(resetCopy);
+  copyEmail.classList.remove('copied');
+  copyStatus.textContent = '';
+  try {
+    await navigator.clipboard.writeText(address);
+  } catch {
+    window.prompt('Copy my email address', address);
+    return;
+  }
+  copyEmail.classList.add('copied');
+  copyStatus.textContent = 'Email address copied';
+  resetCopy = setTimeout(() => {
+    copyEmail.classList.remove('copied');
+    copyStatus.textContent = '';
+  }, 1800);
+});

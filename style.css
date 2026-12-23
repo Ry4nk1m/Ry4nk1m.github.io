@@ -121,7 +121,7 @@ ul { display:grid; padding:0; list-style:none }
 .projects a::before { content:""; position:absolute; left:-34px; top:-4px; width:35px; height:32px }
 @media(prefers-reduced-motion:no-preference){
   html { scroll-behavior:smooth }
-  :is(.projects,.contact) li:is(:hover,:focus-within) .icon { animation:bob 1.2s ease-in-out -.3s infinite }
+  .projects li:is(:hover,:focus-within) .icon,.contact a:is(:hover,:focus-visible) .icon { animation:bob 1.2s ease-in-out -.3s infinite }
   @keyframes bob { 0%,100% { transform:translateY(2px) } 50% { transform:translateY(-2px) } }
 }
 .projects li:is(:hover,:focus-within) .icon { stroke:var(--ink) }
@@ -129,12 +129,17 @@ ul { display:grid; padding:0; list-style:none }
 .contact a { display:flex; align-items:center; gap:10px }
 .contact .icon { position:static; color:var(--muted); stroke:currentColor }
 .contact a:is(:hover,:focus-visible) .icon { color:var(--ink) }
+.email { display:flex; align-items:center }
+#copy-email { width:32px; height:32px; margin-block:-4px; background:none; color:var(--muted); box-shadow:none }
+#copy-email:is(:hover,:focus-visible,.copied) { color:var(--ink) }
+#copy-email:not(.copied) svg > path, #copy-email.copied g { display:none }
+.email [role=status] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 @media(max-width:600px){
   main { padding-block:36px }
   main > * { padding:24px 20px }
   section { grid-template-columns:1fr; gap:16px }
   .projects { padding-left:28px }
-  .contact { margin-left:0; column-gap:20px }
+  .contact { margin-left:0; column-gap:clamp(10px, 10vw - 26px, 20px) }
   .contact a { gap:7px; min-height:32px }
   .projects { gap:20px }
   .icon { left:-28px }
