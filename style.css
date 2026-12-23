@@ -12,13 +12,6 @@
   font-display: swap;
   src: url("assets/geist-medium.ttf") format('truetype');
 }
-@font-face {
-  font-family: 'Instrument Serif';
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url("assets/serif.ttf") format('truetype');
-}
 :root {
   color-scheme: dark;
   --paper: #151514;
@@ -101,16 +94,11 @@ button {
 button:hover { box-shadow: 0 0 0 1px var(--marker) }
 .light .tools button svg { transform: rotate(180deg) }
 header { display:grid; grid-template-columns:1fr auto; align-items:center; row-gap:8px }
-nav { display:flex; gap:22px; align-items:center }
-nav a { padding:6px 0; white-space:nowrap }
-nav a span { font:13px Arial,sans-serif; color:var(--muted) }
-.tools { justify-self:end }
+header p { grid-row:2 }
+.tools { grid-column:2; grid-row:1; justify-self:end }
 main > [id] { scroll-margin-top:16px }
 main > [id]:focus { outline:none }
 main > [id]:target h2 { color:var(--ink) }
-main:has(#about:target) a[href="#about"],
-main:has(#projects:target) a[href="#projects"],
-main:has(#contact:target) a[href="#contact"] { text-decoration:underline; text-underline-offset:5px }
 p,h1,h2,ul { margin:0 }
 h1 { font-size:0; color:var(--ink) }
 h1 svg { display:block; width:clamp(108px,24vw,128px); transform:rotate(-3deg); margin:-3px 0 0 }
@@ -118,9 +106,10 @@ h2 { font:inherit }
 a { color:var(--ink); text-decoration:none }
 a:hover,.intro a { text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--muted) }
 a:focus-visible,button:focus-visible { outline:2px solid var(--ink); outline-offset:4px }
-.intro p { max-width:470px }
+.intro p { max-width:500px; text-wrap:pretty }
+.intro p:last-child { margin-top:12px }
+.intro a { white-space:nowrap }
 .intro p:first-child { color:var(--ink); margin-bottom:6px }
-em { font:italic 20px/1 "Instrument Serif", Georgia, serif; color:var(--ink) }
 section { display:grid; grid-template-columns:136px minmax(0,1fr) }
 ul { display:grid; padding:0; list-style:none }
 .projects { gap:24px }
@@ -129,38 +118,33 @@ ul { display:grid; padding:0; list-style:none }
 .date { font-size:14px; white-space:nowrap }
 .projects a { position:relative }
 .icon { width:18px; height:18px; position:absolute; top:calc(50% - 9px); left:-31px; stroke:var(--muted); stroke-width:1.55; stroke-linejoin:round; stroke-linecap:round; fill:none }
-:is(.projects,.contact) a::before { content:""; position:absolute; left:-34px; top:-4px; width:35px; height:32px }
+.projects a::before { content:""; position:absolute; left:-34px; top:-4px; width:35px; height:32px }
 @media(prefers-reduced-motion:no-preference){
   html { scroll-behavior:smooth }
   :is(.projects,.contact) li:is(:hover,:focus-within) .icon { animation:bob 1.2s ease-in-out -.3s infinite }
   @keyframes bob { 0%,100% { transform:translateY(2px) } 50% { transform:translateY(-2px) } }
 }
 .projects li:first-child .icon,.projects li:is(:hover,:focus-within) .icon { stroke:var(--ink) }
-.contact { gap:12px }
-.contact a { position:relative; display:inline-flex; flex-wrap:wrap; align-items:center; column-gap:18px; max-width:100% }
-.contact .icon { color:var(--muted); stroke:currentColor }
+.contact { display:flex; flex-wrap:wrap; gap:8px 32px; margin-left:-31px }
+.contact a { display:flex; align-items:center; gap:10px }
+.contact .icon { position:static; color:var(--muted); stroke:currentColor }
 .contact a:is(:hover,:focus-visible) .icon { color:var(--ink) }
-.contact span { color:var(--muted); overflow-wrap:anywhere }
 @media(max-width:600px){
   main { padding-block:36px }
   main > * { padding:24px 20px }
   section { grid-template-columns:1fr; gap:16px }
-  .projects,.contact { padding-left:28px }
+  .projects { padding-left:28px }
+  .contact { margin-left:0; column-gap:20px }
+  .contact a { gap:7px; min-height:32px }
   .projects { gap:20px }
   .icon { left:-28px }
   .tools { gap:8px; margin:0 }
   .tools,header p { font-size:14px }
   .date { font-size:13px }
 }
-@media(max-width:540px){
-  header { grid-template-columns:1fr auto; row-gap:6px }
-  nav { grid-row:3; grid-column:1/-1; justify-content:space-between; gap:6px; margin-top:6px; font-size:clamp(13px,3.9vw,15px) }
-  .tools { grid-column:2; grid-row:1 }
-  header p { grid-row:2 }
-}
 @media(max-width:365px){
   .date { grid-row:2; grid-column:1 }
-  .contact a { column-gap:10px; font-size:15px }
+  .contact { flex-direction:column; align-items:flex-start }
 }
 @media(prefers-reduced-motion:reduce){time b{animation:none}}
 #replay, #earth button { background:none; color:inherit; border-radius:0; font:inherit; padding:0; box-shadow:none }
