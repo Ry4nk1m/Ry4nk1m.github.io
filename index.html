@@ -20,11 +20,11 @@
   <meta name="twitter:description" content="Computer science at UVA. Projects in backend systems, computer vision, and machine learning.">
   <meta name="twitter:image" content="https://rdkim.dev/social.png">
   <meta name="twitter:image:alt" content="Ryan Kim’s signature and rdkim.dev beside an ASCII globe.">
-  <link rel="stylesheet" href="style.css?v=gabs3">
-  <script defer src="script.js?v=gabs3"></script>
+  <link rel="stylesheet" href="style.css?v=places1">
+  <script defer src="script.js?v=places1"></script>
   <script defer src="assets/land.js"></script>
   <script defer src="assets/states.js"></script>
-  <script defer src="earth.js"></script>
+  <script defer src="earth.js?v=places1"></script>
 </head>
 <body>
   <main>
@@ -101,12 +101,21 @@
     </section>
     <div class="end" aria-hidden="true"></div>
   </main>
-  <dialog id="earth" aria-label="Journey to Virginia">
-    <button id="fly" type="button" aria-label="Zoom into Virginia">
-      <canvas aria-hidden="true"></canvas>
-      <span id="hint">Click to zoom in</span>
-    </button>
-    <button id="skip" type="button">Skip intro ↗</button>
-  </dialog>
+  <dialog id="earth" aria-label="Interactive photo globe">
+<canvas id="world" tabindex="-1" autofocus aria-label="Drag to rotate the globe"></canvas>
+<div id="marks"></div>
+<button id="peek" hidden><canvas></canvas><span></span></button>
+<div id="controls">
+<div id="strip" aria-label="Photo albums"></div>
+<div id="guide">Drag to rotate · Explore a photo</div>
+<div id="actions"><button id="enter">Enter portfolio <span>→</span></button></div>
+</div>
+<dialog id="journal" aria-label="Photo journal">
+<div class="bar"><button id="back">← Globe</button><button id="next">Next place →</button></div>
+<div id="picture"><canvas role="img"></canvas><img hidden draggable="false" alt=""></div>
+<div id="caption"><div id="meta"></div><h2></h2><p></p></div>
+<div class="bar"><div id="browse"><button id="prevPhoto" aria-label="Previous photo">←</button><span id="count" aria-live="polite"></span><button id="nextPhoto" aria-label="Next photo">→</button></div><span id="source"></span></div>
+</dialog>
+</dialog>
 </body>
 </html>
