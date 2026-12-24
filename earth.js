@@ -137,7 +137,7 @@
 const places=[
   [
     "New York City",
-    "",
+    "USA",
     40.73,
     -74,
     [
@@ -169,7 +169,7 @@ const places=[
   ],
   [
     "Virginia",
-    "",
+    "USA",
     37.54,
     -78.68,
     [
@@ -183,7 +183,7 @@ const places=[
   ],
   [
     "Toronto",
-    "",
+    "Canada",
     43.6534817,
     -79.3839347,
     [
@@ -203,7 +203,7 @@ const places=[
   ],
   [
     "Hawaii",
-    "",
+    "USA",
     21.304547,
     -157.855676,
     [
@@ -236,6 +236,7 @@ function scheduleLevel(){
  settleAt=performance.now()+5000;
 }
 let yaw=-44*rad,pitch=restPitch,mag=1,leaving=false,launch=0,raf,last,drag=null,focus=null,hover=-1,current=0,speed=-6*rad,glide=null,hideTimer;
+const placeLabel=i=>places[i].slice(0,2).filter(Boolean).join(', ');
 const pins=[],thumbs=[],images=[];
 const delta=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const cache=new Map();
@@ -300,7 +301,7 @@ function preview(i,button){
  pins.forEach((b,k)=>b.classList.toggle('active',k===i));
  hover=i;peek.hidden=false;
  thumbs.forEach((b,k)=>b.classList.toggle('active',k===i));
- peek.querySelector('span').textContent=places[i][0]+' ↗';
+ peek.querySelector('span').textContent=placeLabel(i)+' ↗';
  develop(peek.querySelector('canvas'),i);
  // Keep the card by the pin. For a hidden location, show it above
  // the thumbnail until the globe brings that pin around.
@@ -337,8 +338,8 @@ peek.onclick=()=>select(hover);
 places.forEach(([city,country,la,lo,album],i)=>{
  const img=new Image();img.src=album[0][3];images.push(img);
  for(const host of [$('#marks'),strip]){
-  const b=document.createElement('button');b.ariaLabel='Explore '+city;
-  if(host===strip){thumbs.push(b);b.append(img);img.alt=city}
+  const b=document.createElement('button');b.ariaLabel='Explore '+placeLabel(i);
+  if(host===strip){thumbs.push(b);b.append(img);img.alt=placeLabel(i)}
   else{pins.push(b);b.innerHTML='<i></i><span class=leader></span>';b.firstChild.style.animationDelay=-i*.43+'s'}
   b.onpointerenter=e=>{if(e.pointerType==='mouse')preview(i,b)};
   b.onpointerleave=delayHide;
@@ -385,7 +386,7 @@ function showPhoto(index,reveal=false){
  const [title,note,url,data]=album[photoIndex];
  $('#count').textContent=(photoIndex+1)+' / '+album.length;
  $('#browse').hidden=album.length<2;
- $('#meta').textContent=[city,url].filter(Boolean).join(' · ');
+ $('#meta').textContent=[placeLabel(current),url].filter(Boolean).join(' · ');
  $('#caption h2').hidden=!title;$('#caption p').hidden=!note;$('#caption h2').textContent=title;$('#caption p').textContent=note;
  $('#source').textContent='';$('#browse').parentElement.hidden=album.length===1;
  const surface=$('#picture canvas'),img=$('#picture img');
