@@ -21,25 +21,50 @@
   let ink;
   const ease=t=>t*t*(3-2*t);
   const clamp=x=>Math.min(1,Math.max(0,x));
-  let w,h,radius,cell,row,atlas,scale;
+  let w,h,radius,cell,row,scale;
+  let bitmap,buffer,stamps,gw,gh,origin;
+  // Rasterize each character once at the display size. Store only inked pixels.
+  function makeStamps(){
+    const strip=document.createElement('canvas');
+    strip.width=gw*glyphs.length;strip.height=gh;
+    const pen=strip.getContext('2d',{willReadFrequently:true});
+    pen.textBaseline='middle';pen.textAlign='center';pen.fillStyle=ink;
+    pen.font='bold '+(gw*1.25)+'px Menlo,monospace';
+    [...glyphs].forEach((g,i)=>pen.fillText(g,gw*(i+.5),gh/2,gw));
+    const rgba=pen.getImageData(0,0,strip.width,gh).data;
+    return [...glyphs].map((_,i)=>{
+      const offsets=[],opacity=[];
+      for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
+        const a=rgba[4*(y*strip.width+i*gw+x)+3];
+        if(a){offsets.push(4*(y*canvas.width+x)+3);opacity.push(a)}
+      }
+      return {offsets:new Int32Array(offsets),opacity:new Uint8Array(opacity)};
+    });
+  }
+  function stamp(at,k,alpha){
+    const {offsets,opacity}=stamps[k];
+    for(let n=0;n<offsets.length;n++)buffer[at+offsets[n]]=opacity[n]*alpha;
+  }
   const glyphs=' .:;*+ox%#@';
   function resize(){
     w=dialog.clientWidth; h=dialog.clientHeight;
     radius=Math.min(w*.432,(h-(h>680?294:h>520?226:162))*.5,h*.33,355);radius=Math.max(56,radius);
-    cell=Math.max(4,Math.ceil(radius/(w<600?42:61)));
-    row=cell*1.45;
-    scale=Math.min(devicePixelRatio,2);
-    canvas.width=w*scale; canvas.height=h*scale;
-    ctx.setTransform(scale,0,0,scale,0,0);
+    // Bound the number of samples on wide screens and high-DPI displays.
+    cell=Math.max(4,Math.ceil(radius/(w<600?42:61)),Math.sqrt(w*h/54000));
+    scale=Math.min(devicePixelRatio,2,Math.sqrt(3100000/(w*h)));
+    gw=Math.round(cell*scale);gh=Math.round(cell*1.45*scale);
+    cell=gw/scale;row=gh/scale;
+    canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
     ink=getComputedStyle(dialog).color;
-    ctx.fillStyle=ink;
-    // Cache character stamps so each frame needs no text layout.
-    atlas=document.createElement('canvas');
-    atlas.width=24*glyphs.length; atlas.height=32;
-    const pen=atlas.getContext('2d');
-    pen.font='bold 30px Menlo,monospace';
-    pen.textBaseline='middle';pen.textAlign='center';pen.fillStyle=ink;
-    [...glyphs].forEach((g,i)=>pen.fillText(g,24*i+12,16));
+    ctx.fillStyle=ink;ctx.fillRect(0,0,1,1);
+    const color=ctx.getImageData(0,0,1,1).data;
+    bitmap=ctx.createImageData(canvas.width,canvas.height);
+    buffer=bitmap.data;
+    for(let p=0;p<buffer.length;p+=4){
+      buffer[p]=color[0];buffer[p+1]=color[1];buffer[p+2]=color[2];
+    }
+    origin=4*(Math.floor((canvas.height-gh)/2)*canvas.width+Math.floor((canvas.width-gw)/2));
+    stamps=makeStamps();
   }
   // Sample the projected map only for glyph selection. No vector layer is displayed.
   const mask=document.createElement('canvas');
@@ -72,13 +97,15 @@
     const dissolve=clamp((time-3550)/1380);
     const c=Math.cos(centerLat),s=Math.sin(centerLat);
     const cx=w/2,cy=h/2;
-    ctx.clearRect(0,0,w,h);
+    // Clear only the alpha channel. One bitmap upload replaces thousands of draw calls.
+    for(let p=3;p<buffer.length;p+=4)buffer[p]=0;
     const step=cell,dy=row;
     const stride=step*10000/R;
     const half=Math.min(18,Math.max(2,Math.round(stride*.34)));
-    for(let j=-Math.floor(Math.min(R,cy)/dy);j<=Math.min(R,cy)/dy;j++){
+    for(let j=-Math.floor(Math.min(R,cy-dy/2)/dy);j<=Math.min(R,cy-dy/2)/dy;j++){
       const y=j*dy/R;
-      const bound=Math.floor(Math.min(cx,R*Math.sqrt(Math.max(0,1-y*y)))/step);
+      const bound=Math.floor(Math.min(cx-step/2,R*Math.sqrt(Math.max(0,1-y*y)))/step);
+      const start=origin-4*j*gh*canvas.width;
       for(let i=-bound;i<=bound;i++){
         let k=0,alpha=0;
         if(lines<1){
@@ -100,10 +127,8 @@
             const edge=pixels[p+1]>80||pixels[sample(mx-half,my)+1]>100||
                pixels[sample(mx+half,my)+1]>100||pixels[sample(mx,my-half)+1]>100||
                pixels[sample(mx,my+half)+1]>100;
-            if(alpha>.015){
-              ctx.globalAlpha=alpha;
-              ctx.drawImage(atlas,k*24,0,24,32,cx+(i-.5)*step,cy-(j+.5)*dy,step,dy);
-            }
+            const previous=alpha;
+            const previousGlyph=k;
             const hash=((i*127+j*397+i*j*13)%97+97)%97/97;
             k=edge?5:1;
             alpha=lines*(edge ? .74 : .36);
@@ -112,6 +137,10 @@
               alpha=.12+.86*reveal;
             }
             alpha*=1-ease(clamp((Math.max(Math.abs(mx),Math.abs(my))-2070)/460));
+            if(previous>.015){
+              if(previous>alpha)k=previousGlyph;
+              alpha+=previous*(1-alpha);
+            }
             if(dissolve){
               // Thin out the marks from the center as the portfolio comes into view.
               const lag=.21*hash+.27*Math.min(1,Math.abs(i*step)/Math.min(cx,420));
@@ -123,11 +152,10 @@
           }
         }
         if(alpha<.01)continue;
-        ctx.globalAlpha=alpha;
-        ctx.drawImage(atlas,k*24,0,24,32,cx+(i-.5)*step,cy-(j+.5)*dy,step,dy);
+        stamp(start+4*i*gw,k,alpha);
       }
     }
-    ctx.globalAlpha=1;
+    ctx.putImageData(bitmap,0,0);
     if(!leaving)project(cx,cy,R,c,s);
     hint.style.opacity=1-clamp(flight/240);
     dialog.style.setProperty('--veil',1-ease(clamp((dissolve-.2)/.8)));
@@ -174,7 +202,7 @@ const places=[
     -78.68,
     [
       [
-        "Old Rag",
+        "Old Rag Mountain",
         "I can see my house from here?",
         "Aug 18, 2026",
         "photos/virginia-1.jpg"
@@ -202,6 +230,20 @@ const places=[
     ]
   ],
   [
+    "Orlando, Florida",
+    "USA",
+    28.5383,
+    -81.3792,
+    [
+      [
+        "Universal Studios",
+        "Guess where this is",
+        "Jan 25, 2024",
+        "photos/hawaii-3.jpg"
+      ]
+    ]
+  ],
+  [
     "Hawaii",
     "USA",
     21.304547,
@@ -209,7 +251,7 @@ const places=[
     [
       [
         "USS Missouri",
-        "Kim bros forever!",
+        "Kim bros in Hawaii",
         "Dec 5, 2022",
         "photos/hawaii-1.jpg"
       ],
@@ -218,12 +260,6 @@ const places=[
         "Note to self, bring a selfie cam on the hike",
         "Dec 9, 2022",
         "photos/hawaii-2.jpg"
-      ],
-      [
-        "Universal Studios",
-        "Guess where this is",
-        "Jan 25, 2024",
-        "photos/hawaii-3.jpg"
       ]
     ]
   ]
@@ -252,9 +288,18 @@ function develop(dest,i){
   const tile=small?6:9,cols=Math.ceil(W/tile),rows=Math.ceil(H/(tile*1.35));
   const sample=document.createElement('canvas');sample.width=cols;sample.height=rows;
   const g=sample.getContext('2d'), f=(small?Math.max:Math.min)(W/photo.naturalWidth,H/photo.naturalHeight);
-  const args=[photo,(photo.naturalWidth-W/f)/2,(photo.naturalHeight-H/f)/2,W/f,H/f];
-  g.drawImage(...args,0,0,cols,rows);
-  const px=g.getImageData(0,0,cols,rows).data;
+  // Match cover in the tooltip and contain in the journal, including portrait photos.
+  const dw=photo.naturalWidth*f,dh=photo.naturalHeight*f;
+  const x0=(W-dw)/2,y0=(H-dh)/2;
+  g.drawImage(photo,x0*cols/W,y0*rows/H,dw*cols/W,dh*rows/H);
+  let px;
+  try{px=g.getImageData(0,0,cols,rows).data}
+  catch(error){
+    if(error.name!=='SecurityError')throw error;
+    // A local file preview can prohibit canvas reads across sibling files.
+    if(small)pen.drawImage(photo,x0,y0,dw,dh);else dest.hidden=true;
+    return;
+  }
   const base=document.createElement('canvas');base.width=W;base.height=H;
   const b=base.getContext('2d');b.fillStyle='#10100f';b.fillRect(0,0,W,H);
   b.textAlign='center';b.textBaseline='middle';b.font='bold '+(tile*1.34)+'px Menlo,monospace';
@@ -266,8 +311,8 @@ function develop(dest,i){
    const a=Math.floor(x*W/cols),v=Math.floor(y*H/rows);
    order.push([a,v,Math.floor((x+1)*W/cols)-a,Math.floor((y+1)*H/rows)-v,.46*x/cols+.18*y/rows+.36*Math.random()]);
   }
-  const full=document.createElement('canvas');full.width=W;full.height=H;
-  full.getContext('2d').drawImage(...args,0,0,W,H);
+  const full=small?document.createElement('canvas'):null;
+  if(full){full.width=W;full.height=H;full.getContext('2d').drawImage(photo,x0,y0,dw,dh)}
   cache.set(key,{base,full,order:order.sort((a,b)=>a[4]-b[4])});
  }
  const {base,full,order}=cache.get(key);
@@ -276,9 +321,9 @@ function develop(dest,i){
  function paint(now){
   if(token!==dest.token||!dest.isConnected)return;
   const t=reduce.matches?1:clamp((now-start-(small?380:540))/(small?1050:1440));
-  if(t===1){pen.drawImage(full,0,0);if(!small){dest.hidden=true;$('#picture img').hidden=false}return}
+  if(t===1){if(small)pen.drawImage(full,0,0);else dest.hidden=true;return}
   while(n<order.length&&order[n][4]<=t){
-   const [x,y,a,b]=order[n++];pen.drawImage(full,x,y,a,b,x,y,a,b);
+   const [x,y,a,b]=order[n++];if(small)pen.drawImage(full,x,y,a,b,x,y,a,b);else pen.clearRect(x,y,a,b);
   }
   requestAnimationFrame(paint);
  }
@@ -390,10 +435,15 @@ function showPhoto(index,reveal=false){
  $('#caption h2').hidden=!title;$('#caption p').hidden=!note;$('#caption h2').textContent=title;$('#caption p').textContent=note;
  $('#source').textContent='';$('#browse').parentElement.hidden=album.length===1;
  const surface=$('#picture canvas'),img=$('#picture img');
- surface.hidden=!reveal;img.hidden=reveal;
+ surface.hidden=!reveal;img.hidden=false;
  if(reveal){
   surface.ariaLabel=title||city;img.src=data;img.alt=title||city;
-  develop(surface,current);
+  const requested=surface.token=(surface.token||0)+1;
+  const overlay=surface.getContext('2d');
+  overlay.fillStyle='#10100f';overlay.fillRect(0,0,surface.width,surface.height);
+  img.decode().catch(()=>{}).then(()=>{
+   if(requested===surface.token)develop(surface,current);
+  });
  }else{
   surface.token++;
   img.src=data;img.alt=title||city;
@@ -456,7 +506,7 @@ function close(){cancelAnimationFrame(raf);unpeek();dialog.close();drag=focus=nu
 function frame(now){
  if(!dialog.open||document.hidden)return;
  raf=requestAnimationFrame(frame);
- if(journal.open||now-last<(leaving?15:30))return;
+ if(journal.open||now-last<(leaving?10:30))return;
  const dt=Math.min(65,now-last);last=now;
  if(leaving){if(draw(0,now-launch)>=4930)close();return}
  if(focus){

@@ -296,14 +296,16 @@ body:has(#earth[open]) #nap{visibility:hidden}
 @keyframes ripple{0%,20%{opacity:.75;transform:scale(1)}85%,100%{opacity:0;transform:scale(2)}}
 #earth #peek{position:absolute;z-index:2;width:min(210px,54vw);background:var(--ink);color:var(--paper);padding:6px 6px 8px;border-radius:3px;box-shadow:0 9px 40px #0005;font-size:14px;transform:rotate(-3deg);text-align:left}
 #peek span{display:block;margin:6px 4px 0}
-#peek canvas,#picture canvas{width:100%;display:block;aspect-ratio:3/2;background:#111}
+#peek canvas{width:100%;display:block;aspect-ratio:3/2;background:#111}
 #journal{max-width:none;width:min(92vw,680px,calc((100dvh - 248px)*1.5));min-width:min(92vw,370px);padding:0 18px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);max-height:94dvh}
 #journal::backdrop{background:#090909ba;backdrop-filter:blur(4px)}
 #journal .bar{display:flex;align-items:center;justify-content:space-between;font-size:14px;min-height:52px}
 #journal .bar button{padding:10px 0}
 #count,#meta{font:11px Menlo,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 #source{font-size:12px;color:var(--muted)}
-#picture{display:block;width:100%}
+#picture{display:block;position:relative;width:100%;overflow:hidden}
+#picture canvas,#picture img{position:absolute;inset:0;display:block;width:100%;height:100%}
+#picture canvas{z-index:1;pointer-events:none}
 #caption{margin:19px 0;border-bottom:1px solid var(--rule);padding-bottom:16px;margin-bottom:0}
 #caption h2{font-size:24px;letter-spacing:-.03em;margin:6px 0}
 #caption p{max-width:54ch;font-size:15px;color:var(--muted)}
@@ -339,5 +341,7 @@ body:has(#earth[open]) #nap{visibility:hidden}
 @media(max-width:480px){#caption{min-height:150px}}
 #caption{min-height:0;overflow-wrap:anywhere;margin-top:14px}#caption p{white-space:pre-wrap}
 #journal:has(#browse[hidden]) #caption{border:0}
+#journal #browse{margin-inline:auto}
+#journal #source:empty{display:none}
 #marks .leader{position:absolute;height:1px;background:var(--ink);opacity:.7;transform-origin:left;pointer-events:none}
 #marks button:hover,#marks button:focus-visible{z-index:1}
