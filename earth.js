@@ -346,6 +346,8 @@ function preview(i,button){
  pins.forEach((b,k)=>b.classList.toggle('active',k===i));
  hover=i;peek.hidden=false;
  thumbs.forEach((b,k)=>b.classList.toggle('active',k===i));
+ const size=places[i][4].length;
+ if(size>1)peek.dataset.photos=size;else delete peek.dataset.photos;
  peek.querySelector('span').textContent=placeLabel(i)+' ↗';
  develop(peek.querySelector('canvas'),i);
  // Keep the card by the pin. For a hidden location, show it above
@@ -383,7 +385,8 @@ peek.onclick=()=>select(hover);
 places.forEach(([city,country,la,lo,album],i)=>{
  const img=new Image();img.src=album[0][3];images.push(img);
  for(const host of [$('#marks'),strip]){
-  const b=document.createElement('button');b.ariaLabel='Explore '+placeLabel(i);
+  const b=document.createElement('button');b.ariaLabel='Explore '+placeLabel(i)+(album.length>1?', '+album.length+' photos':'');
+  if(host===strip&&album.length>1)b.dataset.photos=album.length;
   if(host===strip){thumbs.push(b);b.append(img);img.alt=placeLabel(i)}
   else{pins.push(b);b.innerHTML='<i></i><span class=leader></span>';b.firstChild.style.animationDelay=-i*.43+'s'}
   b.onpointerenter=e=>{if(e.pointerType==='mouse')preview(i,b)};
@@ -458,8 +461,29 @@ function show(){
 $('#prevPhoto').onclick=()=>showPhoto(photoIndex-1);
 $('#nextPhoto').onclick=()=>showPhoto(photoIndex+1);
 const picture=$('#picture');
+let draggedPhoto=false;
+function expandPhoto(expand){
+ journal.classList.toggle('expanded',expand);
+ picture.setAttribute('aria-label',expand?'Return to photo details':'Expand photo');
+ const surface=picture.querySelector('canvas');
+ surface.token=(surface.token||0)+1;
+ surface.hidden=true;
+ journal.scrollTop=0;
+ picture.focus({preventScroll:true});
+}
+picture.onclick=e=>{
+ if(e.detail&&draggedPhoto)return;
+ expandPhoto(!journal.classList.contains('expanded'));
+};
+journal.oncancel=e=>{
+ if(journal.classList.contains('expanded')){
+  e.preventDefault();
+  expandPhoto(false);
+ }
+};
 picture.onpointerdown=e=>{
  if(!e.isPrimary||e.button!==0)return;
+ draggedPhoto=false;
  picture.setPointerCapture(e.pointerId);
  swipe={x:e.clientX,y:e.clientY,id:e.pointerId};
 };
@@ -467,13 +491,14 @@ picture.onpointerup=e=>{
  if(!swipe||e.pointerId!==swipe.id)return;
  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
  swipe=null;
- if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.4)showPhoto(photoIndex+(dx<0?1:-1));
+ draggedPhoto=Math.hypot(dx,dy)>9;
+ if(places[current][4].length>1&&Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.4)showPhoto(photoIndex+(dx<0?1:-1));
 };
-picture.onpointercancel=()=>swipe=null;
+picture.onpointercancel=()=>{swipe=null;draggedPhoto=true};
 $('#back').onclick=()=>journal.close();
-journal.onclose=()=>{unpeek();scheduleLevel();speed=-1*rad;draw(0,0)};
+journal.onclose=()=>{journal.classList.remove('expanded');picture.setAttribute('aria-label','Expand photo');unpeek();scheduleLevel();speed=-1*rad;draw(0,0)};
 journal.onkeydown=e=>{
- if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+ if(places[current][4].length>1&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){
   e.preventDefault();showPhoto(photoIndex+(e.key==='ArrowRight'?1:-1));
  }
 };
