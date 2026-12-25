@@ -193,7 +193,8 @@ const places=[
         "Oct 23, 2026",
         "photos/new-york-city-4.jpg"
       ]
-    ]
+    ],
+    0
   ],
   [
     "Virginia",
@@ -207,7 +208,8 @@ const places=[
         "Aug 18, 2026",
         "photos/virginia-1.jpg"
       ]
-    ]
+    ],
+    0
   ],
   [
     "Toronto",
@@ -227,7 +229,8 @@ const places=[
         "Jun 18, 2024",
         "photos/toronto-2.jpg"
       ]
-    ]
+    ],
+    0
   ],
   [
     "Florida",
@@ -241,7 +244,8 @@ const places=[
         "Jan 25, 2024",
         "photos/hawaii-3.jpg"
       ]
-    ]
+    ],
+    0
   ],
   [
     "Hawaii",
@@ -250,18 +254,19 @@ const places=[
     -157.855676,
     [
       [
-        "USS Missouri",
-        "Kim bros in Hawaii",
-        "Dec 5, 2022",
-        "photos/hawaii-1.jpg"
-      ],
-      [
         "Honolulu",
         "Note to self, bring a selfie cam on the hike",
         "Dec 9, 2022",
         "photos/hawaii-2.jpg"
+      ],
+      [
+        "USS Missouri",
+        "Kim bros in Hawaii",
+        "Dec 5, 2022",
+        "photos/hawaii-1.jpg"
       ]
-    ]
+    ],
+    1
   ]
 ];
 const $=s=>dialog.querySelector(s),peek=$('#peek'),journal=$('#journal'),strip=$('#strip');
@@ -383,7 +388,7 @@ function positionCard(i){
 peek.onpointerenter=()=>clearTimeout(hideTimer);peek.onpointerleave=delayHide;
 peek.onclick=()=>select(hover);
 places.forEach(([city,country,la,lo,album],i)=>{
- const img=new Image();img.src=album[0][3];images.push(img);
+ const img=new Image();img.src=album[places[i][5]][3];images.push(img);
  for(const host of [$('#marks'),strip]){
   const b=document.createElement('button');b.ariaLabel='Explore '+placeLabel(i)+(album.length>1?', '+album.length+' photos':'');
   if(host===strip&&album.length>1)b.dataset.photos=album.length;
@@ -428,9 +433,40 @@ function select(i){
  focus={start:performance.now(),a:yaw,b:pitch,d,target:places[i][2]*rad,duration:reduce.matches?1:580+Math.abs(d)*185};
 }
 let photoIndex=0,swipe=null;
+const film=$('#film');
+const reel=$('#reel');
+// Keep the hovered thumbnail or arrow under the pointer as the strip grows.
+reel.onpointerenter=e=>{
+ if(e.pointerType!=='mouse')return;
+ const box=reel.getBoundingClientRect();
+ if(!box.width||box.width>reel.offsetWidth*.72)return;
+ const room=Math.max(0,(journal.clientWidth-reel.offsetWidth)/2-6);
+ const offset=(.5-(e.clientX-box.left)/box.width)*(reel.offsetWidth-box.width);
+ reel.style.setProperty('--anchor',Math.max(-room,Math.min(room,offset))+'px');
+};
+function buildFilm(album){
+ film.replaceChildren();
+ film.hidden=album.length<2;
+ if(film.hidden)return;
+ album.forEach(([title,,date,url],i)=>{
+  const b=document.createElement('button'),thumb=new Image();
+  b.type='button';
+  b.setAttribute('aria-label',[title,date,(i+1)+' of '+album.length].filter(Boolean).join(', '));
+  thumb.src=url;thumb.alt='';thumb.draggable=false;
+  b.append(thumb);
+  b.onclick=()=>{if(i!==photoIndex)showPhoto(i)};
+  film.append(b);
+ });
+}
+function markPhoto(){
+ for(const [i,b] of Array.from(film.children).entries())b.setAttribute('aria-pressed',String(i===photoIndex));
+ const selected=film.children[photoIndex];
+ if(selected&&film.clientWidth)film.scrollLeft=selected.offsetLeft+(selected.offsetWidth-film.clientWidth)/2;
+}
 function showPhoto(index,reveal=false){
  const [city,country,,,album]=places[current];
  photoIndex=(index+album.length)%album.length;
+ markPhoto();
  const [title,note,url,data]=album[photoIndex];
  $('#count').textContent=(photoIndex+1)+' / '+album.length;
  $('#browse').hidden=album.length<2;
@@ -456,14 +492,16 @@ function showPhoto(index,reveal=false){
 function show(){
  if(!journal.open)journal.showModal();
  journal.scrollTop=0;
- showPhoto(0,true);
+ buildFilm(places[current][4]);
+ showPhoto(places[current][5],true);
 }
-$('#prevPhoto').onclick=()=>showPhoto(photoIndex-1);
-$('#nextPhoto').onclick=()=>showPhoto(photoIndex+1);
+$('#filmPrev').onclick=$('#edgePrev').onclick=$('#prevPhoto').onclick=()=>showPhoto(photoIndex-1);
+$('#filmNext').onclick=$('#edgeNext').onclick=$('#nextPhoto').onclick=()=>showPhoto(photoIndex+1);
 const picture=$('#picture');
 let draggedPhoto=false;
 function expandPhoto(expand){
  journal.classList.toggle('expanded',expand);
+ if(!expand)markPhoto();
  picture.setAttribute('aria-label',expand?'Return to photo details':'Expand photo');
  const surface=picture.querySelector('canvas');
  surface.token=(surface.token||0)+1;
@@ -500,6 +538,7 @@ journal.onclose=()=>{journal.classList.remove('expanded');picture.setAttribute('
 journal.onkeydown=e=>{
  if(places[current][4].length>1&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){
   e.preventDefault();showPhoto(photoIndex+(e.key==='ArrowRight'?1:-1));
+  if(film.contains(document.activeElement))film.children[photoIndex].focus({preventScroll:true});
  }
 };
 journal.onclick=e=>{if(e.target===journal){const r=journal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)journal.close()}};
