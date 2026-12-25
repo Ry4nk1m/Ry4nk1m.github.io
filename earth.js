@@ -434,18 +434,38 @@ function select(i){
 }
 let photoIndex=0,swipe=null;
 const film=$('#film');
-const reel=$('#reel');
-// Keep the hovered thumbnail or arrow under the pointer as the strip grows.
-reel.onpointerenter=e=>{
- if(e.pointerType!=='mouse')return;
- const box=reel.getBoundingClientRect();
- if(!box.width||box.width>reel.offsetWidth*.72)return;
- const room=Math.max(0,(journal.clientWidth-reel.offsetWidth)/2-6);
- const offset=(.5-(e.clientX-box.left)/box.width)*(reel.offsetWidth-box.width);
- reel.style.setProperty('--anchor',Math.max(-room,Math.min(room,offset))+'px');
+// Drag horizontally on touch or mouse. Leave vertical page scrolling to the browser.
+let pan=null;
+film.onpointerdown=e=>{
+ if(e.isPrimary&&e.button===0&&film.scrollWidth>film.clientWidth)
+  pan={id:e.pointerId,x:e.clientX,left:film.scrollLeft};
 };
+film.onpointermove=e=>{
+ if(!pan||e.pointerId!==pan.id)return;
+ const dx=e.clientX-pan.x;
+ if(!film.hasPointerCapture(pan.id)){
+  if(Math.abs(dx)<5)return;
+  film.setPointerCapture(pan.id);
+  film.classList.add('panning');
+ }
+ film.scrollLeft=pan.left-dx;
+};
+function endPan(){
+ pan=null;
+ film.classList.remove('panning');
+}
+film.onpointerup=film.onpointercancel=endPan;
+film.onlostpointercapture=e=>{if(e.target===film)endPan()};
+film.onpointerleave=e=>{if(e.pointerType==='mouse'&&pan&&!film.hasPointerCapture(pan.id))endPan()};
+film.addEventListener('wheel',e=>{
+ if(e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY)||film.scrollWidth<=film.clientWidth)return;
+ const dir=Math.sign(e.deltaY);
+ if(dir<0?film.scrollLeft<=0:film.scrollLeft+film.clientWidth>=film.scrollWidth-1)return;
+ e.preventDefault();
+ film.scrollBy({left:dir*(film.children[1].offsetLeft-film.children[0].offsetLeft),behavior:reduce.matches?'instant':'smooth'});
+},{passive:false});
 function buildFilm(album){
- film.replaceChildren();
+ film.replaceChildren();film.scrollLeft=0;
  film.hidden=album.length<2;
  if(film.hidden)return;
  album.forEach(([title,,date,url],i)=>{
@@ -458,15 +478,18 @@ function buildFilm(album){
   film.append(b);
  });
 }
-function markPhoto(){
+function markPhoto(animate=false){
  for(const [i,b] of Array.from(film.children).entries())b.setAttribute('aria-pressed',String(i===photoIndex));
  const selected=film.children[photoIndex];
- if(selected&&film.clientWidth)film.scrollLeft=selected.offsetLeft+(selected.offsetWidth-film.clientWidth)/2;
+ if(!selected||!film.clientWidth)return;
+ const left=selected.offsetLeft, right=left+selected.offsetWidth;
+ if(left<film.scrollLeft||right>film.scrollLeft+film.clientWidth)
+  film.scrollTo({left:left+(selected.offsetWidth-film.clientWidth)/2,behavior:animate&&!reduce.matches?'smooth':'instant'});
 }
 function showPhoto(index,reveal=false){
  const [city,country,,,album]=places[current];
  photoIndex=(index+album.length)%album.length;
- markPhoto();
+ markPhoto(!reveal);
  const [title,note,url,data]=album[photoIndex];
  $('#count').textContent=(photoIndex+1)+' / '+album.length;
  $('#browse').hidden=album.length<2;
