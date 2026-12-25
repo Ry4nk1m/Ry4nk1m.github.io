@@ -470,12 +470,6 @@ picture.onpointerup=e=>{
  if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.4)showPhoto(photoIndex+(dx<0?1:-1));
 };
 picture.onpointercancel=()=>swipe=null;
-function change(step){
- current=(current+step+places.length)%places.length;
- yaw=places[current][3]*rad;pitch=places[current][2]*rad;draw(0,0);show();
-}
-$('#next').onclick=()=>change(1);
-
 $('#back').onclick=()=>journal.close();
 journal.onclose=()=>{unpeek();scheduleLevel();speed=-1*rad;draw(0,0)};
 journal.onkeydown=e=>{
