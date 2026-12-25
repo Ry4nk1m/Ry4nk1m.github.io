@@ -230,13 +230,13 @@ const places=[
     ]
   ],
   [
-    "Orlando, Florida",
+    "Florida",
     "USA",
     28.5383,
     -81.3792,
     [
       [
-        "Universal Studios",
+        "Universal Studios Orlando",
         "Guess where this is",
         "Jan 25, 2024",
         "photos/hawaii-3.jpg"
